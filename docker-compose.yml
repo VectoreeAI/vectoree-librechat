@@ -19,6 +19,8 @@ services:
       NODE_ENV: production
       MONGO_URI: mongodb://mongodb:27017/LibreChat
       LIBRECHAT_TEMP_CREDENTIALS_PATH: /app/data/.env.temp
+      ALLOW_EMAIL_LOGIN: ${ALLOW_EMAIL_LOGIN:-true}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
     volumes:
       - librechat-data:/app/data
       - librechat-images:/app/client/public/images

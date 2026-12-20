@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { EModelEndpoint, alternateName, isAssistantsEndpoint } from 'librechat-data-provider';
 import {
@@ -49,6 +49,13 @@ const formSet: Set<string> = new Set([
   EModelEndpoint.azureAssistants,
   EModelEndpoint.bedrock,
 ]);
+
+const DEFAULT_ENDPOINT_BASE_URLS: Record<string, string> = {
+  vectoree: 'https://vectoree.ai/api/v1',
+};
+
+const getDefaultBaseURL = (endpoint: string): string =>
+  DEFAULT_ENDPOINT_BASE_URLS[endpoint.toLowerCase()] ?? '';
 
 const EXPIRY = {
   THIRTY_MINUTES: { label: 'in 30 minutes', value: 30 * 60 * 1000 },
@@ -167,10 +174,11 @@ const SetKeyDialog = ({
   userProvideSessionToken?: boolean;
   userProvideBearerToken?: boolean;
 }) => {
+  const defaultBaseURL = getDefaultBaseURL(endpoint);
   const methods = useForm({
     defaultValues: {
       apiKey: '',
-      baseURL: '',
+      baseURL: defaultBaseURL,
       azureOpenAIApiKey: '',
       azureOpenAIApiInstanceName: '',
       azureOpenAIApiDeploymentName: '',
@@ -186,8 +194,25 @@ const SetKeyDialog = ({
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      methods.reset({
+        apiKey: '',
+        baseURL: defaultBaseURL,
+        azureOpenAIApiKey: '',
+        azureOpenAIApiInstanceName: '',
+        azureOpenAIApiDeploymentName: '',
+        azureOpenAIApiVersion: '',
+        bedrockAccessKeyId: '',
+        bedrockSecretAccessKey: '',
+        bedrockSessionToken: '',
+        bedrockBearerToken: '',
+      });
+    }
+  }, [open, defaultBaseURL, methods]);
+
   const [userKey, setUserKey] = useState('');
-  const [expiresAtLabel, setExpiresAtLabel] = useState(EXPIRY.TWELVE_HOURS.label);
+  const [expiresAtLabel, setExpiresAtLabel] = useState(EXPIRY.NEVER.label);
   const { getExpiry, saveUserKey } = useUserKey(endpoint);
   const { showToast } = useToastContext();
   const localize = useLocalize();
