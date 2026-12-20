@@ -5,7 +5,7 @@
 #
 # Runs once via docker-entrypoint-initdb.d against a fresh
 # search_chat_search_pgdata volume, connected as the bootstrap superuser
-# ($POSTGRES_USER / $POSTGRES_DB, set in search/compose.yml). Nothing in
+# ($POSTGRES_USER / $POSTGRES_DB, set in search/docker-compose.search.yml). Nothing in
 # chat_search_db is ever reached by the app as that bootstrap superuser -
 # see search/README.md "Credentials".
 #

@@ -12,8 +12,7 @@ ENV LD_PRELOAD=/usr/lib/libjemalloc.so.2
 # Disable dependency installation analytics before any npm lifecycle scripts run.
 ENV SCARF_ANALYTICS=false
 
-# Add `uv` for extended MCP support
-COPY --from=ghcr.io/astral-sh/uv:0.9.5-python3.12-alpine /usr/local/bin/uv /usr/local/bin/uvx /bin/
+# Verify `uv` installed from Alpine repositories for extended MCP support
 RUN uv --version
 
 # Set configurable max-old-space-size with default
@@ -21,7 +20,9 @@ ARG NODE_MAX_OLD_SPACE_SIZE=6144
 ARG NPM_CI_TIMEOUT_SECONDS=1500
 ARG NPM_CI_ATTEMPTS=2
 
-RUN mkdir -p /app && chown node:node /app
+# Pre-create mount points as node:node before switching users so fresh named volumes inherit node ownership
+RUN mkdir -p /app/client/public/images /app/logs /app/uploads /app/skill /app/data \
+ && chown -R node:node /app
 WORKDIR /app
 
 USER node
@@ -34,11 +35,8 @@ COPY --chown=node:node packages/data-schemas/package.json ./packages/data-schema
 COPY --chown=node:node packages/api/package.json ./packages/api/package.json
 
 RUN \
-    # Allow mounting of these files, which have no default
+    # Allow mounting of .env when provided locally
     touch .env ; \
-    # Create directories for the volumes to inherit the correct permissions
-    mkdir -p /app/client/public/images /app/logs /app/uploads /app/skill /app/data ; \
-    chmod 1777 /app/data ; \
     npm config set fetch-retry-maxtimeout 600000 ; \
     npm config set fetch-retries 5 ; \
     npm config set fetch-retry-mintimeout 15000 ; \
@@ -55,6 +53,7 @@ RUN \
     done
 
 COPY --chown=node:node . .
+COPY --chown=node:node librechat.example.yaml /app/librechat.yaml
 
 # Package builds must fail the image. A semicolon here used to keep going after
 # `rimraf dist`, then publish an image whose @librechat/api bundle was never emitted.
@@ -85,6 +84,8 @@ ENV BUILD_DATE=${BUILD_DATE}
 # Node API setup
 EXPOSE 3080
 ENV HOST=0.0.0.0
+ENV PORT=3080
+ENV VECTOREE_API_URL=https://vectoree.ai
 CMD ["npm", "run", "backend"]
 
 # Optional: for client with nginx routing

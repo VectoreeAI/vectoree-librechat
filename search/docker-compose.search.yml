@@ -24,7 +24,7 @@
 # port map in search/README.md. All are overridable via search/.env.
 #
 # Usage: cp search/.env.example search/.env, fill in real credentials, then
-# from the search/ directory run `docker compose up -d`.
+# from the search/ directory run `docker compose -f docker-compose.search.yml up -d`.
 
 name: librechat-search-poc
 

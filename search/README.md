@@ -17,14 +17,14 @@ cp search/.env.example search/.env
 # fill in every REPLACE_ME_* value - see .env.example for a one-liner using
 # `openssl rand` to generate them
 cd search
-docker compose up -d
+docker compose -f docker-compose.search.yml up -d
 ./healthcheck.sh        # waits for all 4 services healthy, verifies roles exist
 ```
 
 Tear down (including volumes - this wipes all PoC data):
 
 ```bash
-docker compose -f search/compose.yml down -v
+docker compose -f search/docker-compose.search.yml down -v
 ```
 
 ## What was actually verified (2026-08-07, live)
@@ -88,7 +88,7 @@ compose files. Existing ports (unchanged by this stack):
 | 8000 | `rag_api` (`RAG_PORT` default) | `rag.yml`, `utils/docker/test-compose.yml` |
 | 27020 | FerretDB differential-test harness (mongo protocol) | `packages/data-schemas/misc/ferretdb/docker-compose.ferretdb.yml` |
 
-New ports, this stack (`search/compose.yml`, all overridable in `search/.env`):
+New ports, this stack (`search/docker-compose.search.yml`, all overridable in `search/.env`):
 
 | Port | Service | Purpose |
 |---|---|---|

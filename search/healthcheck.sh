@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Waits for the search PoC stack (search/compose.yml) to come up healthy and
+# Waits for the search PoC stack (search/docker-compose.search.yml) to come up healthy and
 # verifies the chat_search_db roles exist. Safe to run repeatedly.
 #
 # Everything runs through `docker compose exec`, not host-installed
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-COMPOSE_FILE="$SCRIPT_DIR/compose.yml"
+COMPOSE_FILE="$SCRIPT_DIR/docker-compose.search.yml"
 TIMEOUT_SECONDS="${1:-180}"
 POLL_INTERVAL=3
 
