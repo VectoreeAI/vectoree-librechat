@@ -909,11 +909,11 @@ endpoints:
 
   custom:
     # Vectoree: OpenAI-compatible gateway. Each signed-in user provides their own
-    # baseURL (prefilled to https://vectoree.ai/api/v1 in the UI) and API key,
-    # stored encrypted per account in MongoDB.
+    # API key (baseURL is fixed to https://vectoree.ai/api/v1), stored encrypted
+    # per account in MongoDB.
     - name: 'Vectoree'
       apiKey: 'user_provided'
-      baseURL: 'user_provided'
+      baseURL: 'https://vectoree.ai/api/v1'
       models:
         default:
           - 'vectoree/auto'

@@ -18,28 +18,33 @@ const useUserKey = (endpoint: string) => {
   const checkUserKey = useUserKeyQuery(keyName);
 
   const getExpiry = useCallback(() => {
-    if (checkUserKey.data) {
-      return checkUserKey.data.expiresAt || 'never';
+    const expiresAt = checkUserKey.data?.expiresAt;
+    if (!expiresAt) {
+      return undefined;
     }
+    return expiresAt;
   }, [checkUserKey.data]);
 
   const checkExpiry = useCallback(() => {
     const expiresAt = getExpiry();
     if (!expiresAt) {
+      return false;
+    }
+    if (expiresAt === 'never') {
       return true;
     }
 
     const expiresAtDate = new Date(expiresAt);
-    if (expiresAtDate < new Date()) {
+    if (Number.isNaN(expiresAtDate.getTime()) || expiresAtDate < new Date()) {
       return false;
     }
     return true;
   }, [getExpiry]);
 
   const saveUserKey = useCallback(
-    (userKey: string, expiresAt: number | null) => {
+    async (userKey: string, expiresAt: number | null) => {
       const dateStr = expiresAt ? new Date(expiresAt).toISOString() : '';
-      updateKey.mutate({
+      return updateKey.mutateAsync({
         name: keyName,
         value: userKey,
         expiresAt: dateStr,
@@ -49,8 +54,8 @@ const useUserKey = (endpoint: string) => {
   );
 
   return useMemo(
-    () => ({ getExpiry, checkExpiry, saveUserKey }),
-    [getExpiry, checkExpiry, saveUserKey],
+    () => ({ getExpiry, checkExpiry, saveUserKey, isSaving: updateKey.isLoading }),
+    [getExpiry, checkExpiry, saveUserKey, updateKey.isLoading],
   );
 };
 

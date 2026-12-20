@@ -5,10 +5,31 @@ import { SignPayloadParams } from '~/types';
 
 const { webcrypto } = crypto;
 
-/** Use hex decoding for both key and IV for legacy methods */
-const key = Buffer.from(process.env.CREDS_KEY ?? '', 'hex');
-const iv = Buffer.from(process.env.CREDS_IV ?? '', 'hex');
 const algorithm = 'AES-CBC';
+
+function getCredsKey(): Buffer {
+  const rawKey = process.env.CREDS_KEY?.trim();
+  if (!rawKey) {
+    throw new Error('CREDS_KEY environment variable is not set');
+  }
+  const key = Buffer.from(rawKey, 'hex');
+  if (key.length === 0) {
+    throw new Error('CREDS_KEY environment variable must be a valid hex string');
+  }
+  return key;
+}
+
+function getCredsIv(): Buffer {
+  const rawIv = process.env.CREDS_IV?.trim();
+  if (!rawIv) {
+    throw new Error('CREDS_IV environment variable is not set');
+  }
+  const iv = Buffer.from(rawIv, 'hex');
+  if (iv.length === 0) {
+    throw new Error('CREDS_IV environment variable must be a valid hex string');
+  }
+  return iv;
+}
 
 export async function signPayload({
   payload,
@@ -32,6 +53,8 @@ export async function hashToken(str: string): Promise<string> {
  * @returns The encrypted string in hex format
  */
 export async function encrypt(value: string): Promise<string> {
+  const key = getCredsKey();
+  const iv = getCredsIv();
   const cryptoKey = await webcrypto.subtle.importKey('raw', key, { name: algorithm }, false, [
     'encrypt',
   ]);
@@ -51,6 +74,8 @@ export async function encrypt(value: string): Promise<string> {
  * @returns The decrypted plaintext
  */
 export async function decrypt(encryptedValue: string): Promise<string> {
+  const key = getCredsKey();
+  const iv = getCredsIv();
   const cryptoKey = await webcrypto.subtle.importKey('raw', key, { name: algorithm }, false, [
     'decrypt',
   ]);
@@ -72,6 +97,7 @@ export async function decrypt(encryptedValue: string): Promise<string> {
  * @returns The encrypted string with IV prepended (iv:ciphertext format)
  */
 export async function encryptV2(value: string): Promise<string> {
+  const key = getCredsKey();
   const gen_iv = webcrypto.getRandomValues(new Uint8Array(16));
   const cryptoKey = await webcrypto.subtle.importKey('raw', key, { name: algorithm }, false, [
     'encrypt',
@@ -96,6 +122,7 @@ export async function decryptV2(encryptedValue: string): Promise<string> {
   if (parts.length === 1) {
     return parts[0];
   }
+  const key = getCredsKey();
   const gen_iv = Buffer.from(parts.shift() ?? '', 'hex');
   const encrypted = parts.join(':');
   const cryptoKey = await webcrypto.subtle.importKey('raw', key, { name: algorithm }, false, [
@@ -121,6 +148,7 @@ const algorithm_v3 = 'aes-256-ctr';
  * @returns The encrypted string with a "v3:" prefix.
  */
 export function encryptV3(value: string): string {
+  const key = getCredsKey();
   if (key.length !== 32) {
     throw new Error(`Invalid key length: expected 32 bytes, got ${key.length} bytes`);
   }
@@ -139,6 +167,10 @@ export function decryptV3(encryptedValue: string): string {
   const parts = encryptedValue.split(':');
   if (parts[0] !== 'v3') {
     throw new Error('Not a v3 encrypted value');
+  }
+  const key = getCredsKey();
+  if (key.length !== 32) {
+    throw new Error(`Invalid key length: expected 32 bytes, got ${key.length} bytes`);
   }
   const iv_v3 = Buffer.from(parts[1], 'hex');
   const encryptedText = Buffer.from(parts.slice(2).join(':'), 'hex');

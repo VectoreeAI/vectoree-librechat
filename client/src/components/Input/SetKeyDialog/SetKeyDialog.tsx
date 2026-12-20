@@ -212,11 +212,13 @@ const SetKeyDialog = ({
   }, [open, defaultBaseURL, methods]);
 
   const [userKey, setUserKey] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [expiresAtLabel, setExpiresAtLabel] = useState(EXPIRY.NEVER.label);
-  const { getExpiry, saveUserKey } = useUserKey(endpoint);
+  const { getExpiry, saveUserKey, isSaving = false } = useUserKey(endpoint);
   const { showToast } = useToastContext();
   const localize = useLocalize();
 
+  const isSavingKey = isSubmitting || isSaving;
   const expirationOptions = Object.values(EXPIRY);
   const configuredEndpoint = endpointType ?? endpoint;
 
@@ -225,6 +227,9 @@ const SetKeyDialog = ({
   };
 
   const submit = () => {
+    if (isSavingKey) {
+      return;
+    }
     const selectedOption = expirationOptions.find((option) => option.label === expiresAtLabel);
     let expiresAt: number | null;
 
@@ -234,9 +239,11 @@ const SetKeyDialog = ({
       expiresAt = Date.now() + (selectedOption ? selectedOption.value : 0);
     }
 
-    const saveKey = (key: string) => {
+    const saveKey = async (key: string, onSaved?: () => void) => {
+      setIsSubmitting(true);
       try {
-        saveUserKey(key, expiresAt);
+        await saveUserKey(key, expiresAt);
+        onSaved?.();
         showToast({
           message: localize('com_ui_save_key_success'),
           status: NotificationSeverity.SUCCESS,
@@ -248,6 +255,8 @@ const SetKeyDialog = ({
           message: localize('com_ui_save_key_error'),
           status: NotificationSeverity.ERROR,
         });
+      } finally {
+        setIsSubmitting(false);
       }
     };
 
@@ -369,8 +378,7 @@ const SetKeyDialog = ({
           }
         }
 
-        saveKey(JSON.stringify(userProvidedData));
-        methods.reset();
+        void saveKey(JSON.stringify(userProvidedData), () => methods.reset());
       })();
       return;
     }
@@ -383,8 +391,7 @@ const SetKeyDialog = ({
       return;
     }
 
-    saveKey(userKey);
-    setUserKey('');
+    void saveKey(userKey, () => setUserKey(''));
   };
 
   const EndpointComponent = endpointComponents[configuredEndpoint] ?? endpointComponents['default'];
@@ -437,8 +444,8 @@ const SetKeyDialog = ({
             disabled={!(expiryTime ?? '')}
             setDialogOpen={onOpenChange}
           />
-          <Button variant="submit" onClick={submit}>
-            {localize('com_ui_submit')}
+          <Button variant="submit" onClick={submit} disabled={isSavingKey}>
+            {isSavingKey ? <Spinner /> : localize('com_ui_submit')}
           </Button>
         </OGDialogFooter>
       </OGDialogContent>
